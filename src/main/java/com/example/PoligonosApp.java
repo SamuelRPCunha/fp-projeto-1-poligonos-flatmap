@@ -87,7 +87,9 @@ public class PoligonosApp extends Application {
                 .toList();
         root.getChildren().addAll(poligonos);
 
-        final List<String> perimetros = perimetros().stream().map(p -> String.format("%.1f", p)).toList();
+        final var perimetros = perimetros().stream()
+                .map("%.1f"::formatted)
+                .toList();
         final var label1 = newLabel("Perímetro dos Polígonos: " + perimetros, 500);
         final var label2 = newLabel("Tipo dos Polígonos: " + tipoPoligonos(), 530);
         root.getChildren().addAll(label1, label2);
@@ -130,17 +132,21 @@ public class PoligonosApp extends Application {
     ///
     /// @return uma lista de String indicando se o polígono é um "quadrilátero" (quadrado ou retângulo),
     /// "triângulo", "pentágono", "hexágono" ou apenas um "polígono" geral quando tiver mais de 6 lados.
-    protected List<String> tipoPoligonos(){
+    protected List<String> tipoPoligonos() {
         return pontosPoligonos.stream()
                 .flatMap(pontos -> Stream.of(pontos.size()))
-                .map(totalPontos -> switch (totalPontos) {
-                    case 3 -> "Triângulo";
-                    case 4 -> "Quadrilátero";
-                    case 5 -> "Pentágono";
-                    case 6 -> "Hexágono";
-                    default -> "Polígono";
-                })
+                .map(PoligonosApp::classificarPoligono)
                 .toList();
+    }
+
+    private static String classificarPoligono(final int totalPontos) {
+        return switch (totalPontos) {
+            case 3 -> "Triângulo";
+            case 4 -> "Quadrilátero";
+            case 5 -> "Pentágono";
+            case 6 -> "Hexágono";
+            default -> "Polígono";
+        };
     }
 
     /// Calcula o perímetro de cada polígono.
@@ -179,11 +185,17 @@ public class PoligonosApp extends Application {
     /// Desta forma, basta retornar este resultado como uma nova lista de [Double].
     ///
     /// @return uma lista contendo o perímetro de cada polígono
-    protected List<Double> perimetros(){
+    protected List<Double> perimetros() {
         return pontosPoligonos.stream()
-                .flatMap(pontos -> Stream.of(pontos.stream().reduce(pontos.getLast(), Point::new)))
+                .flatMap(PoligonosApp::calcularPontoPerimetro)
                 .map(Point::distance)
                 .toList();
+    }
+
+    private static Stream<Point> calcularPontoPerimetro(final List<Point> pontos) {
+        return pontos.isEmpty()
+                ? Stream.empty()
+                : Stream.of(pontos.stream().reduce(pontos.getLast(), Point::new));
     }
 }
 
